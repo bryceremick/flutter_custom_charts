@@ -11,6 +11,7 @@ A highly extendable, high performance charting library.
   - `Point`
   - `Label`
   - `Line`
+- Lazy Rendering - Only entities within the viewport are "rendered". This vastly improves performance when doing any transformations/animations.
 - Every entity is extendable. All you have to do is override the `paint` method on an entity, and you can customize it to fit your use-case.
 - Animate to a specific `Range` on the `primaryAxis`. This allows you to zoom and pan on the chart.
 - Add multiple datasets to an  axis, and multiple axes on a chart.
