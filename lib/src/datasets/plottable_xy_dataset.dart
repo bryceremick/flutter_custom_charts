@@ -16,6 +16,9 @@ class _PlottableXYDataset<T extends PlottableXYEntity> extends ChangeNotifier
   Range? _primaryAxisRange;
   Range? _secondaryAxisRange;
 
+  T? get first => _data.isNotEmpty ? _data.first : null;
+  T? get last => _data.isNotEmpty ? _data.last : null;
+
   @override
   T? get(int index) {
     if (index < 0 || index > _data.length - 1) {

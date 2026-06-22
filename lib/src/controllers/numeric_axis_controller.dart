@@ -57,18 +57,21 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
   }
 
   void _paintChartData(Canvas canvas) {
-    if (_implicitPrimaryAxisDataRange == null) {
+    if (implicitPrimaryAxisDataRange == null ||
+        (implicitPrimaryAxisDataRange!.difference() == 0)) {
       return;
     }
 
     final primaryAxisCanvasRange =
         _getMainAlignmentCanvasRange(super.constraints);
 
+    final base = scrollableRange ?? implicitPrimaryAxisDataRange!;
     if (explicitRange != null &&
         !explicitRange!
-            .isWithin(scrollableRange ?? _implicitPrimaryAxisDataRange!)) {
-      throw XYChartException(
-        'Explicit range must be a subset of the implicit dataset range. Explicit$explicitRange, Implicit${scrollableRange ?? _implicitPrimaryAxisDataRange}',
+            .isWithin(base)) {
+      explicitRange = Range(
+        min: explicitRange!.min < base.min ? base.min : explicitRange!.min,
+        max: explicitRange!.max > base.max ? base.max : explicitRange!.max,
       );
     }
 
@@ -76,19 +79,20 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
       min: linearTransform(
         primaryAxisCanvasRange.min,
         rangeA: primaryAxisCanvasRange,
-        rangeB: explicitRange ?? _implicitPrimaryAxisDataRange!,
+        rangeB: explicitRange ?? implicitPrimaryAxisDataRange!,
       ),
       max: linearTransform(
         primaryAxisCanvasRange.max,
         rangeA: primaryAxisCanvasRange,
-        rangeB: explicitRange ?? _implicitPrimaryAxisDataRange!,
+        rangeB: explicitRange ?? implicitPrimaryAxisDataRange!,
       ),
     );
 
     for (final secondaryAxis in secondaryAxisControllers) {
       final secondaryAxisDatasetRange =
-          secondaryAxis._implicitSecondaryAxisDataRange;
-      if (secondaryAxisDatasetRange == null) {
+          secondaryAxis.implicitSecondaryAxisDataRange;
+      if (secondaryAxisDatasetRange == null ||
+          (secondaryAxisDatasetRange.difference() == 0)) {
         continue;
       }
 
@@ -118,7 +122,7 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
             secondaryAxisBarRange:
                 Range(min: bar.secondaryAxisMin, max: bar.secondaryAxisMax),
             primaryAxisDatasetRange:
-                explicitRange ?? _implicitPrimaryAxisDataRange!,
+                explicitRange ?? implicitPrimaryAxisDataRange!,
             secondaryAxisDatasetRange:
                 secondaryAxis.explicitRange ?? secondaryAxisDatasetRange,
             primaryAxisPosition: position,
@@ -179,7 +183,7 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
             primaryAxisValue: point.primaryAxisValue,
             secondaryAxisValue: point.secondaryAxisValue,
             primaryAxisDatasetRange:
-                explicitRange ?? _implicitPrimaryAxisDataRange!,
+                explicitRange ?? implicitPrimaryAxisDataRange!,
             secondaryAxisDatasetRange:
                 secondaryAxis.explicitRange ?? secondaryAxisDatasetRange,
             primaryAxisPosition: position,
@@ -196,7 +200,7 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
               primaryAxisValue: nextPoint.primaryAxisValue,
               secondaryAxisValue: nextPoint.secondaryAxisValue,
               primaryAxisDatasetRange:
-                  explicitRange ?? _implicitPrimaryAxisDataRange!,
+                  explicitRange ?? implicitPrimaryAxisDataRange!,
               secondaryAxisDatasetRange:
                   secondaryAxis.explicitRange ?? secondaryAxisDatasetRange,
               primaryAxisPosition: position,
@@ -218,7 +222,11 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
   }
 
   void _paintChartAxesDetails(Canvas canvas) {
-    if (explicitRange == null && _implicitPrimaryAxisDataRange == null) {
+    if (explicitRange == null && implicitPrimaryAxisDataRange == null) {
+      return;
+    }
+
+    if ((implicitPrimaryAxisDataRange?.difference() ?? 0) == 0) {
       return;
     }
 
@@ -231,7 +239,7 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
             .first
             .area,
         details: details!,
-        datasetRange: explicitRange ?? _implicitPrimaryAxisDataRange!,
+        datasetRange: explicitRange ?? implicitPrimaryAxisDataRange!,
         isInverted: false,
       );
     }
@@ -241,7 +249,7 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
       final secondary = secondaryAxisControllers[i];
       if (secondary.details == null ||
           (secondary.explicitRange == null &&
-              secondary._implicitSecondaryAxisDataRange == null)) {
+              secondary.implicitSecondaryAxisDataRange == null)) {
         continue;
       }
 
@@ -253,14 +261,18 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
             .area,
         details: secondary.details!,
         datasetRange: secondary.explicitRange ??
-            secondary._implicitSecondaryAxisDataRange!,
+            secondary.implicitSecondaryAxisDataRange!,
         isInverted: isSecondaryAxisInverted(position),
       );
     }
   }
 
   void _paintChartGrid(Canvas canvas) {
-    if (explicitRange == null && _implicitPrimaryAxisDataRange == null) {
+    if (explicitRange == null && implicitPrimaryAxisDataRange == null) {
+      return;
+    }
+
+    if ((implicitPrimaryAxisDataRange?.difference() ?? 0) == 0) {
       return;
     }
 
@@ -269,14 +281,14 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
         canvas,
         constraints: super.constraints,
         details: details!,
-        datasetRange: explicitRange ?? _implicitPrimaryAxisDataRange!,
+        datasetRange: explicitRange ?? implicitPrimaryAxisDataRange!,
       );
     }
 
     for (final secondaryAxis in secondaryAxisControllers) {
       if (secondaryAxis.details == null ||
           (secondaryAxis.explicitRange == null &&
-              secondaryAxis._implicitSecondaryAxisDataRange == null)) {
+              secondaryAxis.implicitSecondaryAxisDataRange == null)) {
         continue;
       }
       secondaryAxis._paintAxisGrid(
@@ -284,7 +296,7 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
         constraints: super.constraints,
         details: secondaryAxis.details!,
         datasetRange: secondaryAxis.explicitRange ??
-            secondaryAxis._implicitSecondaryAxisDataRange!,
+            secondaryAxis.implicitSecondaryAxisDataRange!,
       );
     }
   }
@@ -427,12 +439,12 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
   }
 
   @override
-  Range? get _implicitPrimaryAxisDataRange {
+  Range? get implicitPrimaryAxisDataRange {
     Range? range;
     for (final secondaryAxis in secondaryAxisControllers) {
-      final primaryAxisRange = secondaryAxis._implicitPrimaryAxisDataRange;
+      final primaryAxisRange = secondaryAxis.implicitPrimaryAxisDataRange;
       if (primaryAxisRange != null) {
-        range ??= primaryAxisRange;
+        range ??= primaryAxisRange.copyWith();
         range.min = math.min(range.min, primaryAxisRange.min);
         range.max = math.max(range.max, primaryAxisRange.max);
       }
@@ -442,12 +454,12 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
   }
 
   @override
-  Range? get _implicitSecondaryAxisDataRange {
+  Range? get implicitSecondaryAxisDataRange {
     Range? range;
     for (final secondaryAxis in secondaryAxisControllers) {
-      final secondaryAxisRange = secondaryAxis._implicitSecondaryAxisDataRange;
+      final secondaryAxisRange = secondaryAxis.implicitSecondaryAxisDataRange;
       if (secondaryAxisRange != null) {
-        range ??= secondaryAxisRange;
+        range ??= secondaryAxisRange.copyWith();
         range.min = math.min(range.min, secondaryAxisRange.min);
         range.max = math.max(range.max, secondaryAxisRange.max);
       }
@@ -459,8 +471,8 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
   @override
   void _onTapDown(TapDownDetails details) {
     if (onTap == null ||
-        _implicitPrimaryAxisDataRange == null ||
-        _implicitSecondaryAxisDataRange == null) {
+        implicitPrimaryAxisDataRange == null ||
+        implicitSecondaryAxisDataRange == null) {
       return;
     }
 
@@ -470,11 +482,11 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
     final primaryAxisCanvasRange =
         super.constraints.primaryAxisRange(direction);
     final primaryAxisDatasetRange =
-        explicitRange ?? _implicitPrimaryAxisDataRange!;
+        explicitRange ?? implicitPrimaryAxisDataRange!;
 
     final secondaryAxisCanvasRange =
         super.constraints.secondaryAxisRange(position);
-    final secondaryAxisDatasetRange = _implicitSecondaryAxisDataRange!;
+    final secondaryAxisDatasetRange = implicitSecondaryAxisDataRange!;
 
     final translatedGestureX = linearTransform(
       details.localPosition.dx,
@@ -538,14 +550,14 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
     Duration duration = const Duration(seconds: 1),
     Curve curve = Curves.linear,
   }) {
-    if (_implicitPrimaryAxisDataRange == null) {
+    if (implicitPrimaryAxisDataRange == null) {
       return;
     }
 
     if (to != null &&
-        !to.isWithin(scrollableRange ?? _implicitPrimaryAxisDataRange!)) {
+        !to.isWithin(scrollableRange ?? implicitPrimaryAxisDataRange!)) {
       throw XYChartException(
-        'Desired range must be a subset of the default axis range. Desired: [$to], Default: [${scrollableRange ?? _implicitPrimaryAxisDataRange!}]',
+        'Desired range must be a subset of the default axis range. Desired: [$to], Default: [${scrollableRange ?? implicitPrimaryAxisDataRange!}]',
       );
     }
 
@@ -565,9 +577,9 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
             rangeB: Range(
               min: explicitRange != null
                   ? explicitRange!.min
-                  : _implicitPrimaryAxisDataRange!.min,
+                  : implicitPrimaryAxisDataRange!.min,
               max: to?.min ??
-                  (scrollableRange?.min ?? _implicitPrimaryAxisDataRange!.min),
+                  (scrollableRange?.min ?? implicitPrimaryAxisDataRange!.min),
             ),
           ),
           max: linearTransform(
@@ -576,9 +588,9 @@ class PrimaryNumericAxisController<T extends Bar, K extends Point>
             rangeB: Range(
               min: explicitRange != null
                   ? explicitRange!.max
-                  : _implicitPrimaryAxisDataRange!.max,
+                  : implicitPrimaryAxisDataRange!.max,
               max: to?.max ??
-                  (scrollableRange?.max ?? _implicitPrimaryAxisDataRange!.max),
+                  (scrollableRange?.max ?? implicitPrimaryAxisDataRange!.max),
             ),
           ),
         );
@@ -610,6 +622,9 @@ class SecondaryNumericAxisController<T extends Bar, K extends Point>
     for (final dataset in barDatasets) {
       dataset._plottableDataset.addListener(notifyListeners);
     }
+    for (final dataset in pointDatasets) {
+      dataset._plottableDataset.addListener(notifyListeners);
+    }
   }
 
   AxisDetails? details;
@@ -618,10 +633,23 @@ class SecondaryNumericAxisController<T extends Bar, K extends Point>
 
   Range? get __implicitBarPrimaryAxisRange {
     Range? range;
+    for (final dataset in barDatasets.where((e) => !e._isHidden)) {
+      final primaryAxisRange = dataset.primaryAxisRange;
+      if (primaryAxisRange != null) {
+        range ??= primaryAxisRange.copyWith();
+        range.min = math.min(range.min, primaryAxisRange.min);
+        range.max = math.max(range.max, primaryAxisRange.max);
+      }
+    }
+    return range;
+  }
+
+  Range? get __defaultImplicitBarPrimaryAxisRange {
+    Range? range;
     for (final dataset in barDatasets) {
       final primaryAxisRange = dataset.primaryAxisRange;
       if (primaryAxisRange != null) {
-        range ??= primaryAxisRange;
+        range ??= primaryAxisRange.copyWith();
         range.min = math.min(range.min, primaryAxisRange.min);
         range.max = math.max(range.max, primaryAxisRange.max);
       }
@@ -631,10 +659,23 @@ class SecondaryNumericAxisController<T extends Bar, K extends Point>
 
   Range? get __implicitBarSecondaryAxisRange {
     Range? range;
+    for (final dataset in barDatasets.where((e) => !e._isHidden)) {
+      final secondaryAxisRange = dataset.secondaryAxisRange;
+      if (secondaryAxisRange != null) {
+        range ??= secondaryAxisRange.copyWith();
+        range.min = math.min(range.min, secondaryAxisRange.min);
+        range.max = math.max(range.max, secondaryAxisRange.max);
+      }
+    }
+    return range;
+  }
+
+  Range? get __defaultImplicitBarSecondaryAxisRange {
+    Range? range;
     for (final dataset in barDatasets) {
       final secondaryAxisRange = dataset.secondaryAxisRange;
       if (secondaryAxisRange != null) {
-        range ??= secondaryAxisRange;
+        range ??= secondaryAxisRange.copyWith();
         range.min = math.min(range.min, secondaryAxisRange.min);
         range.max = math.max(range.max, secondaryAxisRange.max);
       }
@@ -644,10 +685,23 @@ class SecondaryNumericAxisController<T extends Bar, K extends Point>
 
   Range? get __implicitPointPrimaryAxisRange {
     Range? range;
+    for (final dataset in pointDatasets.where((e) => !e._isHidden)) {
+      final primaryAxisRange = dataset.primaryAxisRange;
+      if (primaryAxisRange != null) {
+        range ??= primaryAxisRange.copyWith();
+        range.min = math.min(range.min, primaryAxisRange.min);
+        range.max = math.max(range.max, primaryAxisRange.max);
+      }
+    }
+    return range;
+  }
+
+  Range? get __defaultImplicitPointPrimaryAxisRange {
+    Range? range;
     for (final dataset in pointDatasets) {
       final primaryAxisRange = dataset.primaryAxisRange;
       if (primaryAxisRange != null) {
-        range ??= primaryAxisRange;
+        range ??= primaryAxisRange.copyWith();
         range.min = math.min(range.min, primaryAxisRange.min);
         range.max = math.max(range.max, primaryAxisRange.max);
       }
@@ -657,10 +711,10 @@ class SecondaryNumericAxisController<T extends Bar, K extends Point>
 
   Range? get __implicitPointSecondaryAxisRange {
     Range? range;
-    for (final dataset in pointDatasets) {
+    for (final dataset in pointDatasets.where((e) => !e._isHidden)) {
       final secondaryAxisRange = dataset.secondaryAxisRange;
       if (secondaryAxisRange != null) {
-        range ??= secondaryAxisRange;
+        range ??= secondaryAxisRange.copyWith();
         range.min = math.min(range.min, secondaryAxisRange.min);
         range.max = math.max(range.max, secondaryAxisRange.max);
       }
@@ -668,9 +722,25 @@ class SecondaryNumericAxisController<T extends Bar, K extends Point>
     return range;
   }
 
-  Range? get _implicitPrimaryAxisDataRange {
-    final barRange = __implicitBarPrimaryAxisRange;
-    final pointRange = __implicitPointPrimaryAxisRange;
+  Range? get __defaultImplicitPointSecondaryAxisRange {
+    Range? range;
+    for (final dataset in pointDatasets) {
+      final secondaryAxisRange = dataset.secondaryAxisRange;
+      if (secondaryAxisRange != null) {
+        range ??= secondaryAxisRange.copyWith();
+        range.min = math.min(range.min, secondaryAxisRange.min);
+        range.max = math.max(range.max, secondaryAxisRange.max);
+      }
+    }
+    return range;
+  }
+
+  @override
+  Range? get implicitPrimaryAxisDataRange {
+    final barRange =
+        __implicitBarPrimaryAxisRange ?? __defaultImplicitBarPrimaryAxisRange;
+    final pointRange = __implicitPointPrimaryAxisRange ??
+        __defaultImplicitPointPrimaryAxisRange;
     if (barRange == null && pointRange == null) {
       return null;
     }
@@ -686,9 +756,12 @@ class SecondaryNumericAxisController<T extends Bar, K extends Point>
     );
   }
 
-  Range? get _implicitSecondaryAxisDataRange {
-    final barRange = __implicitBarSecondaryAxisRange;
-    final pointRange = __implicitPointSecondaryAxisRange;
+  @override
+  Range? get implicitSecondaryAxisDataRange {
+    final barRange = __implicitBarSecondaryAxisRange ??
+        __defaultImplicitBarSecondaryAxisRange;
+    final pointRange = __implicitPointSecondaryAxisRange ??
+        __defaultImplicitPointSecondaryAxisRange;
     if (barRange == null && pointRange == null) {
       return null;
     }
@@ -708,6 +781,9 @@ class SecondaryNumericAxisController<T extends Bar, K extends Point>
   void dispose() {
     super.dispose();
     for (final dataset in barDatasets) {
+      dataset._plottableDataset.dispose();
+    }
+    for (final dataset in pointDatasets) {
       dataset._plottableDataset.dispose();
     }
   }

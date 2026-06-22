@@ -31,6 +31,22 @@ class Point extends PlottableXYEntity with PointPainter {
         radius: radius,
       );
 
+  Point copyWith({
+    Color? fill,
+    Color? stroke,
+    double? strokeWidth,
+    double? radius,
+  }) {
+    return Point(
+      primaryAxisValue: primaryAxisValue,
+      secondaryAxisValue: secondaryAxisValue,
+      fill: fill ?? this.fill,
+      stroke: stroke ?? this.stroke,
+      strokeWidth: strokeWidth ?? this.strokeWidth,
+      radius: radius ?? this.radius,
+    );
+  }
+
   @override
   void paint(
     Canvas canvas, {

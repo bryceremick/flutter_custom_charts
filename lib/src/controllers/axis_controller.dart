@@ -185,8 +185,12 @@ abstract class PrimaryAxisController extends _AxisController
   ChartAnimation? _zoomAnimation;
   final List<_ChartAxisArea> _axisAreas = [];
 
-  Range? get _implicitPrimaryAxisDataRange => null;
-  Range? get _implicitSecondaryAxisDataRange => null;
+  Range? get implicitPrimaryAxisDataRange => null;
+  Range? get implicitSecondaryAxisDataRange => null;
+
+  void repaint() {
+    notifyListeners();
+  }
 
   void _onTapDown(TapDownDetails details);
 
@@ -259,4 +263,7 @@ abstract class SecondaryAxisController extends _AxisController {
     required super.position,
     super.explicitRange,
   });
+
+  Range? get implicitPrimaryAxisDataRange => null;
+  Range? get implicitSecondaryAxisDataRange => null;
 }

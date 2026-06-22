@@ -14,11 +14,11 @@ class Bar extends PlottableXYEntity with ConstrainedPainter {
     this.detailsAbove,
     this.detailsBelow,
   }) : super(sortableValue: primaryAxisMin) {
-    if (secondaryAxisMin >= secondaryAxisMax) {
-      throw XYChartException('Bar yMin must be less than yMax');
+    if (secondaryAxisMin > secondaryAxisMax) {
+      throw XYChartException('Bar yMin must be <= yMax');
     }
     if (primaryAxisMin >= primaryAxisMax) {
-      throw XYChartException('Bar xMin must be less than xMax');
+      throw XYChartException('Bar xMin must be < xMax');
     }
   }
 
@@ -49,6 +49,25 @@ class Bar extends PlottableXYEntity with ConstrainedPainter {
         detailsBelow: detailsBelow,
       );
 
+  Bar copyWith({
+    Color? fill,
+    Color? stroke,
+    BarDetails? detailsAbove,
+    BarDetails? detailsBelow,
+  }) {
+    return Bar(
+      primaryAxisMin: primaryAxisMin,
+      primaryAxisMax: primaryAxisMax,
+      secondaryAxisMax: secondaryAxisMax,
+      secondaryAxisMin: secondaryAxisMin,
+      fill: fill ?? this.fill,
+      stroke: stroke ?? this.stroke,
+      lines: lines,
+      detailsAbove: detailsAbove ?? this.detailsAbove,
+      detailsBelow: detailsBelow ?? this.detailsBelow,
+    );
+  }
+
   // bool isOutOfBounds(double x, double y) {
   //   return constraints.isOutOfBoundsX(x) ||
   //       y < barArea.yMin ||
@@ -78,7 +97,7 @@ class Bar extends PlottableXYEntity with ConstrainedPainter {
           style: text.style,
         ),
         textDirection: TextDirection.ltr,
-      )..layout(maxWidth: constraints.width);
+      )..layout();
 
       final center = constraints.center();
       final x = center.dx - (tp.width / 2);
@@ -103,7 +122,7 @@ class Bar extends PlottableXYEntity with ConstrainedPainter {
         text: span,
         textAlign: TextAlign.center,
         textDirection: TextDirection.ltr,
-      )..layout(maxWidth: constraints.width);
+      )..layout();
 
       final center = constraints.center();
       final x = center.dx - (tp.width / 2);
@@ -144,12 +163,6 @@ class Bar extends PlottableXYEntity with ConstrainedPainter {
     ConstrainedArea? detailsBelowConstraints,
   }) {
     super.constraints = constraints;
-
-    if (perceivedHeight == 0 ||
-        constraints.height == 0 ||
-        constraints.width == 0) {
-      return;
-    }
 
     Paint? strokePaint;
     Paint? fillPaint;

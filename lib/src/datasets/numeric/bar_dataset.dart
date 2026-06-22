@@ -14,6 +14,10 @@ class BarDataset<T extends Bar> with _DatasetMutations<T> {
   Range? get secondaryAxisRange => _plottableDataset._secondaryAxisRange;
   bool get isHidden => _isHidden;
 
+  T? get first => _plottableDataset.first;
+  T? get last => _plottableDataset.last;
+  List<T> get bars => List.unmodifiable(_plottableDataset._data);
+
   @override
   T? get(int index) => _plottableDataset.get(index);
 
@@ -72,6 +76,11 @@ class BarDataset<T extends Bar> with _DatasetMutations<T> {
       return;
     }
     _isHidden = false;
+    _plottableDataset._notifyListeners();
+  }
+
+  void toggleVisibility() {
+    _isHidden = !_isHidden;
     _plottableDataset._notifyListeners();
   }
 
@@ -143,6 +152,11 @@ class BarDataset<T extends Bar> with _DatasetMutations<T> {
         _plottableDataset._primaryAxisRange!.min, bars.first.primaryAxisMin);
     _plottableDataset._primaryAxisRange!.max = math.max(
         _plottableDataset._primaryAxisRange!.max, bars.last.primaryAxisMax);
+
+    if (_plottableDataset._primaryAxisRange!.difference() == 0) {
+      _plottableDataset._primaryAxisRange!.min -= 1;
+      _plottableDataset._primaryAxisRange!.max += 1;
+    }
   }
 
   void __computeSecondaryAxisBounds(List<T> bars) {
@@ -160,6 +174,11 @@ class BarDataset<T extends Bar> with _DatasetMutations<T> {
           _plottableDataset._secondaryAxisRange!.min, bars[i].secondaryAxisMin);
       _plottableDataset._secondaryAxisRange!.max = math.max(
           _plottableDataset._secondaryAxisRange!.max, bars[i].secondaryAxisMax);
+    }
+
+    if (_plottableDataset._secondaryAxisRange!.difference() == 0) {
+      _plottableDataset._secondaryAxisRange!.min -= 1;
+      _plottableDataset._secondaryAxisRange!.max += 1;
     }
   }
 }

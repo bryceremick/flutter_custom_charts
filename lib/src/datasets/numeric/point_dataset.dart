@@ -17,6 +17,10 @@ class PointDataset<T extends Point> with _DatasetMutations<T> {
   Range? get secondaryAxisRange => _plottableDataset._secondaryAxisRange;
   bool get isHidden => _isHidden;
 
+  T? get first => _plottableDataset.first;
+  T? get last => _plottableDataset.last;
+  List<T> get points => List.unmodifiable(_plottableDataset._data);
+
   @override
   T? get(int index) => _plottableDataset.get(index);
 
@@ -84,6 +88,11 @@ class PointDataset<T extends Point> with _DatasetMutations<T> {
       return;
     }
     _isHidden = false;
+    _plottableDataset._notifyListeners();
+  }
+
+  void toggleVisibility() {
+    _isHidden = !_isHidden;
     _plottableDataset._notifyListeners();
   }
 
@@ -165,25 +174,35 @@ class PointDataset<T extends Point> with _DatasetMutations<T> {
         points.first.primaryAxisValue);
     _plottableDataset._primaryAxisRange!.max = math.max(
         _plottableDataset._primaryAxisRange!.max, points.last.primaryAxisValue);
+
+    if (_plottableDataset._primaryAxisRange!.difference() == 0) {
+      _plottableDataset._primaryAxisRange!.min -= 1;
+      _plottableDataset._primaryAxisRange!.max += 1;
+    }
   }
 
-  void __computeSecondaryAxisBounds(List<T> bars) {
-    if (bars.isEmpty) {
+  void __computeSecondaryAxisBounds(List<T> points) {
+    if (points.isEmpty) {
       return;
     }
 
     _plottableDataset._secondaryAxisRange ??= Range(
-      min: bars.first.secondaryAxisValue,
-      max: bars.first.secondaryAxisValue,
+      min: points.first.secondaryAxisValue,
+      max: points.first.secondaryAxisValue,
     );
 
-    for (int i = 0; i < bars.length; i++) {
+    for (int i = 0; i < points.length; i++) {
       _plottableDataset._secondaryAxisRange!.min = math.min(
           _plottableDataset._secondaryAxisRange!.min,
-          bars[i].secondaryAxisValue);
+          points[i].secondaryAxisValue);
       _plottableDataset._secondaryAxisRange!.max = math.max(
           _plottableDataset._secondaryAxisRange!.max,
-          bars[i].secondaryAxisValue);
+          points[i].secondaryAxisValue);
+    }
+
+    if (_plottableDataset._secondaryAxisRange!.difference() == 0) {
+      _plottableDataset._secondaryAxisRange!.min -= 1;
+      _plottableDataset._secondaryAxisRange!.max += 1;
     }
   }
 }

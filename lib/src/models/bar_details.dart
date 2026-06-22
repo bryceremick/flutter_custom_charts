@@ -10,6 +10,18 @@ class ChartIcon {
   final IconData icon;
   final double size;
   final Color color;
+
+  ChartIcon copyWith({
+    IconData? icon,
+    double? size,
+    Color? color,
+  }) {
+    return ChartIcon(
+      icon: icon ?? this.icon,
+      size: size ?? this.size,
+      color: color ?? this.color,
+    );
+  }
 }
 
 // TODO - use this class for all labels/text throughout the library
@@ -21,6 +33,16 @@ class ChartText {
 
   final String text;
   final TextStyle style;
+
+  ChartText copyWith({
+    String? text,
+    TextStyle? style,
+  }) {
+    return ChartText(
+      text: text ?? this.text,
+      style: style ?? this.style,
+    );
+  }
 }
 
 class BarDetails {
@@ -31,6 +53,16 @@ class BarDetails {
 
   final ChartText? text;
   final ChartIcon? icon;
+
+  BarDetails copyWith({
+    ChartText? text,
+    ChartIcon? icon,
+  }) {
+    return BarDetails(
+      text: text ?? this.text,
+      icon: icon ?? this.icon,
+    );
+  }
 }
 
 class BarDetailsSpacing {

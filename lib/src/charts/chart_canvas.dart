@@ -7,15 +7,27 @@ class ChartCanvas extends CustomPainter {
     required this.primaryAxisController,
     required this.padding,
     required this.fill,
+    this.printPerformance = false,
   }) : super(repaint: primaryAxisController);
   final PrimaryAxisController primaryAxisController;
   final EdgeInsets padding;
   final Color fill;
+  final bool printPerformance;
 
   @override
   void paint(Canvas canvas, Size size) {
-    stopwatch.reset();
-    stopwatch.start();
+    if (printPerformance) {
+      stopwatch.reset();
+      stopwatch.start();
+      _paint(canvas, size);
+      stopwatch.stop();
+      debugPrint('Chart painted in ${stopwatch.elapsedMilliseconds}ms');
+    } else {
+      _paint(canvas, size);
+    }
+  }
+
+  void _paint(Canvas canvas, Size size) {
     final constraints = ConstrainedArea(
       xMin: 0,
       xMax: size.width,
@@ -34,8 +46,6 @@ class ChartCanvas extends CustomPainter {
 
     // chart padding - should i remove this?
     _paintPadding(canvas, constraints, padding, fill);
-    stopwatch.stop();
-    debugPrint('Chart painted in ${stopwatch.elapsedMilliseconds}ms');
   }
 
   void _paintPadding(

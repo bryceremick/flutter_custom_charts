@@ -13,6 +13,10 @@ class Range {
     return min >= range.min && max <= range.max;
   }
 
+  bool contains(double value) {
+    return value >= min && value <= max;
+  }
+
   double difference() {
     return (max - min).abs();
   }
@@ -21,9 +25,19 @@ class Range {
     return (min + max) / 2;
   }
 
+  Range? intersect(Range other) {
+    final newMin = math.max(min, other.min);
+    final newMax = math.min(max, other.max);
+    return newMin <= newMax ? Range(min: newMin, max: newMax) : null;
+  }
+
   List<double> generateSteps(int numSteps) {
     return List.generate(
         numSteps, (i) => min + (max - min) / (numSteps - 1) * i);
+  }
+
+  Range copyWith({double? min, double? max}) {
+    return Range(min: min ?? this.min, max: max ?? this.max);
   }
 
   @override
